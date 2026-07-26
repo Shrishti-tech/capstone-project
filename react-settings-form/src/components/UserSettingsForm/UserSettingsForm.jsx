@@ -3,6 +3,7 @@ import {
   NOTIFICATION_FREQUENCIES,
   THEMES,
   isValid,
+  sanitizeSettings,
   validateSettings,
 } from './validation'
 import './UserSettingsForm.css'
@@ -34,7 +35,7 @@ function loadSavedSettings() {
     if (!raw) return DEFAULT_SETTINGS
 
     const parsed = JSON.parse(raw)
-    return { ...DEFAULT_SETTINGS, ...parsed }
+    return sanitizeSettings(parsed, DEFAULT_SETTINGS)
   } catch {
     // Corrupt/inaccessible storage shouldn't crash the form.
     return DEFAULT_SETTINGS
@@ -136,6 +137,7 @@ export default function UserSettingsForm() {
 
       <fieldset
         className="field"
+        aria-invalid={Boolean(errors.notificationFrequency)}
         aria-describedby={
           errors.notificationFrequency ? 'notificationFrequency-error' : undefined
         }
@@ -170,6 +172,7 @@ export default function UserSettingsForm() {
 
       <fieldset
         className="field"
+        aria-invalid={Boolean(errors.theme)}
         aria-describedby={errors.theme ? 'theme-error' : undefined}
       >
         <legend>Theme</legend>

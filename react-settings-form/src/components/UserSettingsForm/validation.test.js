@@ -3,6 +3,7 @@ import {
   DISPLAY_NAME_MAX_LENGTH,
   DISPLAY_NAME_MIN_LENGTH,
   isValid,
+  sanitizeSettings,
   validateDisplayName,
   validateEmail,
   validateNotificationFrequency,
@@ -135,5 +136,56 @@ describe('validateSettings', () => {
     expect(errors).toEqual({
       email: expect.stringMatching(/valid email/i),
     })
+  })
+})
+
+// Regression coverage for a bug caught in manual review: the first pass
+// restored settings from localStorage with `{ ...defaults, ...parsed }`,
+// which happily accepts a well-formed JSON object holding an invalid enum
+// value (e.g. `theme: "neon"`) - not the "corrupted JSON" case, a
+// semantically-invalid-but-valid-JSON case, which silently left no radio
+// checked until the user hit an unexplained validation error on next submit.
+describe('sanitizeSettings', () => {
+  const defaults = {
+    displayName: '',
+    email: '',
+    notificationFrequency: 'weekly',
+    theme: 'system',
+  }
+
+  it('returns the defaults when there is nothing to restore', () => {
+    expect(sanitizeSettings(null, defaults)).toEqual(defaults)
+    expect(sanitizeSettings(undefined, defaults)).toEqual(defaults)
+    expect(sanitizeSettings('not-an-object', defaults)).toEqual(defaults)
+    expect(sanitizeSettings(['array'], defaults)).toEqual(defaults)
+  })
+
+  it('passes through a fully valid stored object unchanged', () => {
+    const stored = {
+      displayName: 'Jamie Rivera',
+      email: 'jamie@example.com',
+      notificationFrequency: 'daily',
+      theme: 'dark',
+    }
+    expect(sanitizeSettings(stored, defaults)).toEqual(stored)
+  })
+
+  it('falls back to the default theme when the stored value is not a real theme', () => {
+    const stored = { ...defaults, theme: 'neon' }
+    expect(sanitizeSettings(stored, defaults).theme).toBe(defaults.theme)
+  })
+
+  it('falls back to the default frequency when the stored value is not a real option', () => {
+    const stored = { ...defaults, notificationFrequency: 'hourly' }
+    expect(sanitizeSettings(stored, defaults).notificationFrequency).toBe(
+      defaults.notificationFrequency,
+    )
+  })
+
+  it('falls back to defaults when a text field is the wrong type', () => {
+    const stored = { ...defaults, displayName: 42, email: null }
+    const result = sanitizeSettings(stored, defaults)
+    expect(result.displayName).toBe(defaults.displayName)
+    expect(result.email).toBe(defaults.email)
   })
 })

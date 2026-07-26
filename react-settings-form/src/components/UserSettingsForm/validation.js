@@ -89,3 +89,30 @@ export function validateSettings(values) {
 export function isValid(errors) {
   return Object.keys(errors).length === 0
 }
+
+// Sanitizes a settings object loaded from an untrusted source (localStorage)
+// against `defaults`. Unlike a plain `{ ...defaults, ...parsed }` merge, this
+// falls back to the default for any field that is the wrong type OR fails its
+// own enum check - a value can be valid JSON and still be a bad enum member
+// (e.g. `{ "theme": "neon" }`), and a naive merge would let that through
+// silently until the next submit fails validation for a field the user never
+// touched.
+export function sanitizeSettings(parsed, defaults) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ...defaults }
+  }
+
+  return {
+    displayName:
+      typeof parsed.displayName === 'string'
+        ? parsed.displayName
+        : defaults.displayName,
+    email: typeof parsed.email === 'string' ? parsed.email : defaults.email,
+    notificationFrequency: NOTIFICATION_FREQUENCIES.includes(
+      parsed.notificationFrequency,
+    )
+      ? parsed.notificationFrequency
+      : defaults.notificationFrequency,
+    theme: THEMES.includes(parsed.theme) ? parsed.theme : defaults.theme,
+  }
+}

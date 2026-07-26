@@ -1,3 +1,22 @@
+# React Settings Form
+
+A user profile settings form (display name, email, notification frequency,
+theme) with validation, accessible error messaging, and localStorage
+persistence, built with an AI coding assistant. See
+[AI-ASSISTANCE.md](AI-ASSISTANCE.md) for the prompt used, how AI assisted,
+and the manual corrections made after review.
+
+## Run it
+
+```bash
+npm install
+npm run dev    # dev server
+npm test       # 32 vitest cases for the validation logic
+npm run build  # production build
+```
+
+---
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
